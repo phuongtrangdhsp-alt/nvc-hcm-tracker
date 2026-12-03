@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo dõi Lịch NVC &amp; Lãnh sự quán TP.HCM (Diện Family)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .spinner {
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+          IV
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            Theo dõi Lịch NVC &amp; Lãnh sự quán TP.HCM
+          </h1>
+          <p class="text-xs text-slate-500">
+            Diện Family (Family-Sponsored Preference &amp; Immediate Relative)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="openProxyModalBtn" type="button"
+          class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+          Cách kết nối (CORS)
+        </button>
+        <button id="refreshBtn" type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg shadow-sm transition cursor-pointer">
+          <span id="refreshSpinner" class="spinner hidden"></span>
+          <span id="refreshBtnText">Cập nhật ngay</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Status Banner -->
+    <section id="statusBanner" class="rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm bg-blue-50 border-blue-200 text-blue-900">
+      <div class="flex items-center gap-2.5">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+        <span id="statusText">Đang khởi tạo và kiểm tra dữ liệu mới nhất từ travel.state.gov...</span>
+      </div>
+      <div class="text-xs opacity-80">
+        Kiểm tra lần cuối: <strong id="lastCheckedText">--</strong>
+      </div>
+    </section>
+
+    <!-- Main 2 Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- Card 1: NVC Current Case Review Time -->
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 mb-2">
+                Cập nhật hàng tuần • NVC
+              </span>
+              <h2 class="text-lg font-bold text-slate-900">Current case review time</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Thời gian NVC đang xét duyệt hồ sơ (DS-260, I-864 &amp; giấy tờ dân sự)
+              </p>
+            </div>
+            <a href="https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html"
+               target="_blank" rel="noopener noreferrer"
+               class="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition">
+              Trang gốc ↗
+            </a>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <div class="text-xs text-slate-500 uppercase tracking-wide font-medium">
+              Đang duyệt hồ sơ nộp ngày
+            </div>
+            <div id="nvcReviewDate" class="text-3xl sm:text-4xl font-bold text-indigo-700 mt-1">
+              17-Sep-26
+            </div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between text-xs text-slate-600">
+              <span>Ngày công bố (As of):</span>
+              <strong id="nvcAsOfDate" class="text-slate-900">30-Nov-26</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 space-y-2.5">
+          <label for="userNvcSubmitDate" class="block text-xs font-semibold text-slate-700">
+            Ngày bạn nộp đủ hồ sơ cho NVC
+          </label>
+          <div class="flex gap-2">
+            <input id="userNvcSubmitDate" type="date"
+              class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="clearNvcDateBtn" type="button"
+              class="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer shrink-0">
+              Xóa
+            </button>
+          </div>
+          <div id="nvcComparisonBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div id="nvcCompareBadge" class="text-xs sm:text-sm font-semibold"></div>
+            <p id="nvcCompareDesc" class="mt-1 text-[11px] sm:text-xs text-slate-600"></p>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+          Nếu bạn đã nộp đủ phí và toàn bộ giấy tờ trước mốc <strong id="nvcReviewDateInline" class="text-slate-700">17-Sep-26</strong> mà chưa có phản hồi, bạn có thể gửi Public Inquiry Form cho NVC.
+        </p>
+      </article>
+
+      <!-- Card 2: IV Scheduling Status Tool - Ho Chi Minh City -->
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 mb-2">
+                Cập nhật hàng tháng • Lãnh sự quán TP.HCM
+              </span>
+              <h2 class="text-lg font-bold text-slate-900">IV Scheduling Status Tool</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Mốc ngày <strong>Documentarily Complete</strong> (hoàn tất hồ sơ) đang được xếp lịch phỏng vấn
+              </p>
+            </div>
+            <a href="https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/iv-wait-times.html"
+               target="_blank" rel="noopener noreferrer"
+               class="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition">
+              Trang gốc ↗
+            </a>
+          </div>
+
+          <!-- Primary Highlight: Family-Sponsored Preference -->
+          <div class="bg-emerald-50/70 rounded-xl p-4 border border-emerald-200">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-emerald-800 font-semibold uppercase tracking-wide">
+                Family-Sponsored Preference
+              </span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">
+                F1, F2A, F2B, F3, F4
+              </span>
+            </div>
+            <div id="hcmPreferenceDate" class="text-3xl sm:text-4xl font-bold text-emerald-700 mt-1">
+              Jan-2025
+            </div>
+            <div class="mt-3 pt-3 border-t border-emerald-200/70 flex items-center justify-between text-xs text-emerald-900/80">
+              <span>Cập nhật bảng (Last Updated):</span>
+              <strong id="ivLastUpdated">November 06, 2026</strong>
+            </div>
+          </div>
+
+          <!-- Toggle for Immediate Relative -->
+          <div class="mt-3">
+            <button id="toggleRelativeBtn" type="button"
+              class="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+              <span>Xem thêm diện Immediate Relative (IR1/CR1/IR2/IR5)</span>
+              <span id="toggleRelativeIcon">▼</span>
+            </button>
+            <div id="relativePanel" class="hidden mt-2 bg-slate-50 rounded-xl p-3.5 border border-slate-200 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-700">Immediate Relative (Relative Visa)</div>
+                <div class="text-[11px] text-slate-500">Vợ/chồng, con dưới 21 tuổi, cha mẹ của công dân Mỹ</div>
+              </div>
+              <div id="hcmRelativeDate" class="text-lg font-bold text-slate-900">May-2026</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="userCategory" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                Diện bảo lãnh
+              </label>
+              <select id="userCategory"
+                class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="preference">Family Preference (F1-F4)</option>
+                <option value="relative">Immediate Relative (IR/CR)</option>
+              </select>
+            </div>
+            <div>
+              <label for="userDqDate" class="block text-[11px] font-semibold text-slate-700 mb-1">
+                Ngày nhận DQ (Documentarily Qualified)
+              </label>
+              <div class="flex gap-1.5">
+                <input id="userDqDate" type="date"
+                  class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button id="clearDqDateBtn" type="button"
+                  class="px-2.5 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer shrink-0">
+                  Xóa
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="ivComparisonBox" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div id="ivCompareBadge" class="text-xs sm:text-sm font-semibold"></div>
+            <p id="ivCompareDesc" class="mt-1 text-[11px] sm:text-xs text-slate-600"></p>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+          Lưu ý: Diện <strong>Family-Sponsored Preference</strong> chỉ được xếp lịch phỏng vấn khi ngày ưu tiên (Priority Date) đáo hạn theo <em>Visa Bulletin</em> và đã đạt trạng thái Documentarily Complete.
+        </p>
+      </article>
+    </section>
+
+    <!-- Visa Bulletin F4 Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 mb-2">
+            Cập nhật hàng tháng • Visa Bulletin (<span id="vbMonthLabel">December 2026</span>)
+          </span>
+          <h2 class="text-lg font-bold text-slate-900">Visa Bulletin — Diện F4 (Việt Nam)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Áp dụng cột <strong>All Chargeability Areas Except Those Listed</strong> cho diện F4 (Anh/Chị/Em của công dân Mỹ)
+          </p>
+        </div>
+        <a href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2027/visa-bulletin-for-december-2026.html"
+           target="_blank" rel="noopener noreferrer"
+           class="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg transition">
+          Trang gốc ↗
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-amber-900 uppercase tracking-wide">
+              Chart A • Final Action Date
+            </span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-medium">
+              Đáo hạn phỏng vấn
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2.5 mt-1">
+            <span id="vbF4FinalAction" class="text-2xl sm:text-3xl font-bold text-amber-800">22OCT12</span>
+            <span id="vbF4FinalActionVi" class="text-xs font-medium text-amber-900/80">(22/10/2012)</span>
+          </div>
+          <p class="text-[11px] text-amber-900/80 mt-2">
+            Priority Date phải <strong>trước</strong> ngày này để đủ điều kiện cấp visa &amp; xếp lịch phỏng vấn.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700 uppercase tracking-wide">
+              Chart B • Dates for Filing
+            </span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-medium">
+              Lịch mở hồ sơ NVC
+            </span>
+          </div>
+          <div class="flex items-baseline gap-2.5 mt-1">
+            <span id="vbF4Filing" class="text-2xl sm:text-3xl font-bold text-slate-800">01NOV12</span>
+            <span id="vbF4FilingVi" class="text-xs font-medium text-slate-500">(01/11/2012)</span>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-2">
+            Priority Date trước ngày này có thể được NVC thông báo đóng phí &amp; nộp giấy tờ.
+          </p>
+        </div>
+      </div>
+
+      <!-- F4 Priority Date Comparator -->
+      <div class="pt-4 border-t border-slate-100">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div class="sm:col-span-2">
+            <label for="userPriorityDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nhập Priority Date (Ngày ưu tiên diện F4 trên I-797) để so sánh
+            </label>
+            <input id="userPriorityDate" type="date"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <button id="clearPriorityDateBtn" type="button"
+              class="px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+              Xóa Priority Date
+            </button>
+          </div>
+        </div>
+
+        <div id="pdComparisonResult" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-xs font-semibold text-slate-500 uppercase">So với Chart A (Final Action Date)</div>
+            <div id="pdChartABadge" class="mt-1.5 text-sm font-semibold"></div>
+            <p id="pdChartADesc" class="mt-1 text-xs text-slate-600"></p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-xs font-semibold text-slate-500 uppercase">So với Chart B (Dates for Filing)</div>
+            <div id="pdChartBBadge" class="mt-1.5 text-sm font-semibold"></div>
+            <p id="pdChartBDesc" class="mt-1 text-xs text-slate-600"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Change History -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Lịch sử thay đổi đã ghi nhận</h2>
+          <p class="text-xs text-slate-500">Tự động lưu mỗi khi một trong hai mốc thời gian có cập nhật mới.</p>
+        </div>
+        <button id="clearHistoryBtn" type="button"
+          class="text-xs font-medium text-slate-500 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer">
+          Xóa lịch sử
+        </button>
+      </div>
+      <div id="historyList" class="divide-y divide-slate-100 text-xs sm:text-sm text-slate-600">
+        <p class="py-3 text-slate-400">Chưa có biến động mới nào được ghi nhận.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-40 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 text-xs sm:text-sm shadow-lg"></div>
+
+  <!-- Proxy & Fallback Guide Modal -->
+  <div id="proxyModal" class="fixed inset-0 z-30 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Hướng dẫn kết nối trực tiếp từ máy tính</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Trang web ưu tiên gọi thẳng từ IP mạng nhà bạn tới travel.state.gov để không bị tường lửa (WAF) chặn.
+          </p>
+        </div>
+        <button id="closeProxyModalBtn" type="button"
+          class="px-2.5 py-1 text-sm font-semibold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="bg-blue-50 rounded-xl border border-blue-200 p-4 space-y-2">
+        <div class="text-xs font-bold text-blue-900">Cách bật kết nối trực tiếp trên Chrome / Edge (chỉ 30 giây):</div>
+        <ol class="text-xs text-blue-900/90 list-decimal list-inside space-y-1.5 leading-relaxed">
+          <li>Mở <strong>Chrome Web Store</strong> (hoặc Edge Add-ons) và tìm cài tiện ích <strong>Allow CORS: Access-Control-Allow-Origin</strong>.</li>
+          <li>Bấm vào biểu tượng chữ <strong>C:</strong> trên thanh công cụ trình duyệt để <strong>bật ON</strong> (khi nào xem xong có thể tắt lại).</li>
+          <li>Quay lại trang này và bấm nút <strong>Cập nhật ngay</strong> — trình duyệt sẽ lấy thẳng dữ liệu mới nhất bằng mạng nhà bạn.</li>
+        </ol>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <label for="customWorkerInput" class="block text-xs font-semibold text-slate-700">
+          Hoặc dùng URL Proxy riêng (tùy chọn, để trống nếu chỉ dùng kết nối trực tiếp)
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="customWorkerInput" type="url" placeholder="https://nvc-proxy.tenban.workers.dev/?url="
+            class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="saveWorkerBtn" type="button"
+            class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl cursor-pointer">
+            Lưu &amp; Thử ngay
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-500">
+          Để trống nếu muốn dùng các public CORS proxy mặc định (AllOrigins, CorsProxy.io, CodeTabs).
+        </p>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">Mã nguồn Cloudflare Worker (miễn phí, mất 2 phút cài)</span>
+          <button id="copyWorkerCodeBtn" type="button"
+            class="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg cursor-pointer">
+            Sao chép code
+          </button>
+        </div>
+        <pre id="workerCodeBlock" class="text-[11px] leading-relaxed bg-slate-900 text-slate-100 rounded-lg p-3 overflow-x-auto"><code>export default {
+  async fetch(request) {
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "*"
+    };
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders });
+    }
+    const { searchParams } = new URL(request.url);
+    const target = searchParams.get("url");
+    if (!target || !target.startsWith("https://travel.state.gov/")) {
+      return new Response("Invalid target URL", { status: 400, headers: corsHeaders });
+    }
+    try {
+      const resp = await fetch(target, {
+        redirect: "follow",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9"
+        }
+      });
+      const html = await resp.text();
+      return new Response(html, {
+        status: resp.status,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=1800"
+        }
+      });
+    } catch (err) {
+      return new Response("Worker fetch error: " + err.message, { status: 502, headers: corsHeaders });
+    }
+  }
+};</code></pre>
+        <ol class="text-xs text-slate-600 list-decimal list-inside space-y-1">
+          <li>Đăng nhập <strong>dash.cloudflare.com</strong> &rarr; <strong>Workers &amp; Pages</strong> &rarr; <strong>Create Worker</strong>.</li>
+          <li>Dán đoạn code trên vào và bấm <strong>Deploy</strong>.</li>
+          <li>Copy URL Worker (dạng <code class="bg-slate-200 px-1 rounded">https://...workers.dev/?url=</code>) dán vào ô phía trên.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const URL_NVC = "https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html";
+      const URL_IV = "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/iv-wait-times.html";
+      const URL_VB = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2027/visa-bulletin-for-december-2026.html";
+
+      const STORAGE_KEYS = {
+        LATEST: "nvc_hcm_latest_v1",
+        HISTORY: "nvc_hcm_history_v1",
+        USER_NVC_DATE: "nvc_hcm_user_nvc_date_v1",
+        USER_DQ_DATE: "nvc_hcm_user_dq_date_v1",
+        USER_CAT: "nvc_hcm_user_cat_v1",
+        USER_PD: "nvc_hcm_user_pd_v1",
+        CUSTOM_WORKER: "nvc_hcm_custom_worker_v1"
+      };
+
+      // Baseline verified snapshot from travel.state.gov (used only when live fetch fails & no cache exists)
+      const FALLBACK_SNAPSHOT = {
+        nvcAsOf: "30-Nov-26",
+        nvcReviewDate: "17-Sep-26",
+        ivLastUpdated: "November 06, 2026",
+        hcmPreference: "Jan-2025",
+        hcmRelative: "May-2026",
+        vbMonth: "December 2026",
+        vbF4FinalAction: "22OCT12",
+        vbF4Filing: "01NOV12",
+        checkedAt: null,
+        sourceMode: "snapshot"
+      };
+
+      const MONTHS = {
+        jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+        jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11
+      };
+
+      function safeGet(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, val) {
+        try {
+          localStorage.setItem(key, val);
+        } catch (e) {
+          // Ignore storage quota or sandbox restrictions
+        }
+      }
+
+      function safeRemove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 3200);
+      }
+
+      function parseDmyShort(str) {
+        // e.g. "17-Sep-26" -> Date(2026, 8, 17)
+        if (!str) return null;
+        const m = str.trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2,4})$/);
+        if (!m) return null;
+        const day = parseInt(m[1], 10);
+        const mon = MONTHS[m[2].toLowerCase()];
+        let year = parseInt(m[3], 10);
+        if (year < 100) year += 2000;
+        if (mon === undefined) return null;
+        return new Date(year, mon, day);
+      }
+
+      function parseVbDate(str) {
+        // e.g. "22OCT12" -> Date(2012, 9, 22)
+        if (!str) return null;
+        const clean = str.trim().toUpperCase();
+        if (clean === "C" || clean === "U") return clean;
+        const m = clean.match(/^(\d{2})([A-Z]{3})(\d{2})$/);
+        if (!m) return null;
+        const day = parseInt(m[1], 10);
+        const mon = MONTHS[m[2].toLowerCase()];
+        const yy = parseInt(m[3], 10);
+        const year = yy >= 80 ? 1900 + yy : 2000 + yy;
+        if (mon === undefined) return null;
+        return new Date(year, mon, day);
+      }
+
+      function formatVbDateVi(str) {
+        const parsed = parseVbDate(str);
+        if (parsed === "C") return "(Current - Đáo hạn tất cả)";
+        if (parsed === "U") return "(Unavailable - Tạm ngưng)";
+        if (!parsed) return "";
+        const dd = String(parsed.getDate()).padStart(2, "0");
+        const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+        return "(" + dd + "/" + mm + "/" + parsed.getFullYear() + ")";
+      }
+
+      function formatDiffYmd(fromDate, toDate) {
+        const totalDays = Math.abs(Math.round((toDate - fromDate) / (1000 * 60 * 60 * 24)));
+        const years = Math.floor(totalDays / 365);
+        const remDays = totalDays % 365;
+        const months = Math.floor(remDays / 30);
+        const days = remDays % 30;
+        const parts = [];
+        if (years > 0) parts.push(years + " năm");
+        if (months > 0) parts.push(months + " tháng");
+        if (days > 0 || parts.length === 0) parts.push(days + " ngày");
+        return parts.join(" ");
+      }
+
+      function parseMonthYear(str) {
+        // e.g. "Jan-2025" -> Date(2025, 0, 1)
+        if (!str) return null;
+        const m = str.trim().match(/^([A-Za-z]{3})-(\d{4})$/);
+        if (!m) return null;
+        const mon = MONTHS[m[1].toLowerCase()];
+        const year = parseInt(m[2], 10);
+        if (mon === undefined) return null;
+        return new Date(year, mon, 1);
+      }
+
+      function normalizeCustomWorkerBase(raw) {
+        let s = (raw || "").trim();
+        if (!s) return "";
+        if (!/^https?:\/\//i.test(s)) s = "https://" + s;
+        try {
+          const u = new URL(s);
+          u.search = "";
+          u.hash = "";
+          return u.toString().replace(/\/?$/, "/?url=");
+        } catch (e) {
+          return s;
+        }
+      }
+
+      function getProxyCandidates(targetUrl) {
+        const encoded = encodeURIComponent(targetUrl);
+        const configured = safeGet(STORAGE_KEYS.CUSTOM_WORKER, "").trim();
+        const customBase = normalizeCustomWorkerBase(configured);
+        const customUrl = customBase ? (customBase + encoded) : null;
+
+        const publicProxies = [
+          { url: "https://api.allorigins.win/raw?url=" + encoded, jsonWrap: false },
+          { url: "https://api.allorigins.win/get?url=" + encoded, jsonWrap: true },
+          { url: "https://corsproxy.io/?" + encoded, jsonWrap: false },
+          { url: "https://api.codetabs.com/v1/proxy?quest=" + encoded, jsonWrap: false }
+        ];
+        return { customUrl, publicProxies };
+      }
+
+      async function fetchSingleProxy(proxyUrl, jsonWrap, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          controller.abort(new Error("Quá thời gian chờ (" + Math.round(timeoutMs / 1000) + "s)"));
+        }, timeoutMs);
+        try {
+          const res = await fetch(proxyUrl, { signal: controller.signal, cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          let text = "";
+          if (jsonWrap) {
+            const data = await res.json();
+            text = data && data.contents ? data.contents : "";
+          } else {
+            text = await res.text();
+          }
+          if (text && text.length > 500) return text;
+          throw new Error("Phản hồi rỗng");
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function fetchWithFallback(targetUrl) {
+        // 1. Try direct fetch first (works immediately when Allow CORS extension is enabled)
+        try {
+          const directText = await fetchSingleProxy(targetUrl, false, 15000);
+          if (!/you have been blocked/i.test(directText)) {
+            return directText;
+          }
+        } catch (directErr) {
+          // Direct fetch blocked by CORS when extension is off -> try fallback proxies
+        }
+
+        // 2. Fallback to custom proxy (if user explicitly set one) or public CORS proxies
+        const { customUrl, publicProxies } = getProxyCandidates(targetUrl);
+        if (customUrl) {
+          try {
+            const customText = await fetchSingleProxy(customUrl, false, 20000);
+            if (!/you have been blocked/i.test(customText)) {
+              return customText;
+            }
+          } catch (e) {
+            // Fall through to public proxies
+          }
+        }
+        try {
+          return await Promise.any(
+            publicProxies.map(async (p) => {
+              const txt = await fetchSingleProxy(p.url, p.jsonWrap, 25000);
+              if (/you have been blocked/i.test(txt)) throw new Error("Bị tường lửa chặn");
+              return txt;
+            })
+          );
+        } catch (aggErr) {
+          throw new Error("Trình duyệt đang chặn CORS — hãy bật tiện ích Allow CORS trên Chrome/Edge rồi bấm Cập nhật ngay");
+        }
+      }
+
+      function parseNvcHtml(html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const cleanText = (doc.body ? doc.body.textContent : html).replace(/\s+/g, " ");
+        const match = cleanText.match(
+          /Current case review time:\s*As of\s+([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4}),\s*we are reviewing documents submitted to us on\s+([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4})/i
+        );
+        if (!match) {
+          throw new Error("Không tìm thấy mục Current case review time trên trang NVC");
+        }
+        return {
+          nvcAsOf: match[1],
+          nvcReviewDate: match[2]
+        };
+      }
+
+      function parseIvHtml(html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const cleanText = (doc.body ? doc.body.textContent : html).replace(/\s+/g, " ");
+
+        const updatedMatch = cleanText.match(/Last Updated:\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})/i);
+        const ivLastUpdated = updatedMatch ? updatedMatch[1] : "--";
+
+        // Strategy 1: Standard HTML table rows
+        const rows = doc.querySelectorAll("table tr");
+        for (const row of rows) {
+          const cells = Array.from(row.querySelectorAll("td, th")).map(c => c.textContent.trim());
+          if (cells.length >= 4 && /Ho Chi Minh City/i.test(cells[0])) {
+            return {
+              ivLastUpdated,
+              hcmPreference: cells[2],
+              hcmRelative: cells[3]
+            };
+          }
+        }
+
+        // Strategy 2: Embedded JSON / script / flattened text
+        const textMatch = cleanText.match(
+          /Ho Chi Minh City\s+([A-Za-z]{3}-\d{4}|N\/A)\s+([A-Za-z]{3}-\d{4}|N\/A)\s+([A-Za-z]{3}-\d{4}|N\/A)/i
+        );
+        if (textMatch) {
+          return {
+            ivLastUpdated,
+            hcmPreference: textMatch[2],
+            hcmRelative: textMatch[3]
+          };
+        }
+
+        // Strategy 3: Raw HTML script JSON pattern
+        const rawMatch = html.match(
+          /Ho Chi Minh City[^}]{0,250}?([A-Za-z]{3}-\d{4})[^}]{0,100}?([A-Za-z]{3}-\d{4})[^}]{0,100}?([A-Za-z]{3}-\d{4})/i
+        );
+        if (rawMatch) {
+          return {
+            ivLastUpdated,
+            hcmPreference: rawMatch[2],
+            hcmRelative: rawMatch[3]
+          };
+        }
+
+        throw new Error("Không tìm thấy dữ liệu Ho Chi Minh City trên trang IV Scheduling");
+      }
+
+      function parseVbHtml(html) {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const cleanText = (doc.body ? doc.body.textContent : html).replace(/\s+/g, " ");
+        const monthMatch = cleanText.match(/Visa Bulletin For ([A-Za-z]+\s+\d{4})/i);
+        const vbMonth = monthMatch ? monthMatch[1] : "December 2026";
+
+        const f4Dates = [];
+        const rows = doc.querySelectorAll("table tr");
+        for (const row of rows) {
+          const cells = Array.from(row.querySelectorAll("td, th")).map(c => c.textContent.trim());
+          if (cells.length >= 2 && /^F4$/i.test(cells[0])) {
+            f4Dates.push(cells[1].toUpperCase());
+          }
+        }
+
+        if (f4Dates.length >= 2) {
+          return {
+            vbMonth,
+            vbF4FinalAction: f4Dates[0],
+            vbF4Filing: f4Dates[1]
+          };
+        }
+
+        const regexMatches = [...cleanText.matchAll(/\bF4\s+([0-9]{2}[A-Za-z]{3}[0-9]{2}|C|U)\b/gi)];
+        if (regexMatches.length >= 2) {
+          return {
+            vbMonth,
+            vbF4FinalAction: regexMatches[0][1].toUpperCase(),
+            vbF4Filing: regexMatches[1][1].toUpperCase()
+          };
+        }
+
+        throw new Error("Không tìm thấy dữ liệu F4 trên trang Visa Bulletin");
+      }
+
+      function setBanner(mode, message, checkedAt) {
+        const banner = document.getElementById("statusBanner");
+        const dot = document.getElementById("statusDot");
+        const text = document.getElementById("statusText");
+        const checkedEl = document.getElementById("lastCheckedText");
+
+        banner.className = "rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm";
+        if (mode === "live") {
+          banner.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-900");
+          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0";
+        } else if (mode === "cache") {
+          banner.classList.add("bg-amber-50", "border-amber-200", "text-amber-900");
+          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0";
+        } else {
+          banner.classList.add("bg-blue-50", "border-blue-200", "text-blue-900");
+          dot.className = "w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0";
+        }
+
+        text.textContent = message;
+        checkedEl.textContent = checkedAt
+          ? new Date(checkedAt).toLocaleString("vi-VN")
+          : "Chưa kiểm tra trực tiếp";
+      }
+
+      function renderData(data) {
+        document.getElementById("nvcReviewDate").textContent = data.nvcReviewDate || "--";
+        document.getElementById("nvcReviewDateInline").textContent = data.nvcReviewDate || "--";
+        document.getElementById("nvcAsOfDate").textContent = data.nvcAsOf || "--";
+        document.getElementById("hcmPreferenceDate").textContent = data.hcmPreference || "--";
+        document.getElementById("hcmRelativeDate").textContent = data.hcmRelative || "--";
+        document.getElementById("ivLastUpdated").textContent = data.ivLastUpdated || "--";
+        document.getElementById("vbMonthLabel").textContent = data.vbMonth || "December 2026";
+        document.getElementById("vbF4FinalAction").textContent = data.vbF4FinalAction || "--";
+        document.getElementById("vbF4FinalActionVi").textContent = formatVbDateVi(data.vbF4FinalAction);
+        document.getElementById("vbF4Filing").textContent = data.vbF4Filing || "--";
+        document.getElementById("vbF4FilingVi").textContent = formatVbDateVi(data.vbF4Filing);
+
+        window._currentTrackerData = data;
+        updateNvcComparison();
+        updateIvComparison();
+        updatePriorityDateComparison();
+      }
+
+      function recordHistoryIfChanged(prev, next) {
+        if (!prev) return;
+        const changed =
+          prev.nvcReviewDate !== next.nvcReviewDate ||
+          prev.hcmPreference !== next.hcmPreference ||
+          prev.hcmRelative !== next.hcmRelative ||
+          prev.vbF4FinalAction !== next.vbF4FinalAction ||
+          prev.vbF4Filing !== next.vbF4Filing;
+
+        if (!changed) return;
+
+        let history = [];
+        try {
+          history = JSON.parse(safeGet(STORAGE_KEYS.HISTORY, "[]"));
+        } catch (e) {
+          history = [];
+        }
+
+        history.unshift({
+          recordedAt: new Date().toISOString(),
+          nvcReviewDate: next.nvcReviewDate,
+          hcmPreference: next.hcmPreference,
+          hcmRelative: next.hcmRelative,
+          vbF4FinalAction: next.vbF4FinalAction || "--",
+          vbF4Filing: next.vbF4Filing || "--"
+        });
+        safeSet(STORAGE_KEYS.HISTORY, JSON.stringify(history.slice(0, 20)));
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const container = document.getElementById("historyList");
+        let history = [];
+        try {
+          history = JSON.parse(safeGet(STORAGE_KEYS.HISTORY, "[]"));
+        } catch (e) {
+          history = [];
+        }
+
+        if (!history.length) {
+          container.innerHTML = '<p class="py-3 text-slate-400">Chưa có biến động mới nào được ghi nhận.</p>';
+          return;
+        }
+
+        container.innerHTML = history.map(item => {
+          const dt = new Date(item.recordedAt).toLocaleString("vi-VN");
+          return `
+            <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="font-medium text-slate-700">${dt}</div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">NVC Review: <strong>${item.nvcReviewDate}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">HCM Pref: <strong>${item.hcmPreference}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">HCM Rel: <strong>${item.hcmRelative}</strong></span>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800">F4 Chart A: <strong>${item.vbF4FinalAction || "--"}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function updateNvcComparison() {
+        const dateVal = document.getElementById("userNvcSubmitDate").value;
+        const box = document.getElementById("nvcComparisonBox");
+        const data = window._currentTrackerData || FALLBACK_SNAPSHOT;
+
+        if (!dateVal) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        const userDate = new Date(dateVal + "T00:00:00");
+        if (isNaN(userDate.getTime())) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        box.classList.remove("hidden");
+        const nvcDate = parseDmyShort(data.nvcReviewDate);
+        const nvcBadge = document.getElementById("nvcCompareBadge");
+        const nvcDesc = document.getElementById("nvcCompareDesc");
+        if (nvcDate) {
+          const diffDays = Math.round((userDate - nvcDate) / (1000 * 60 * 60 * 24));
+          if (diffDays <= 0) {
+            nvcBadge.className = "text-xs sm:text-sm font-semibold text-emerald-700";
+            nvcBadge.textContent = "Đã qua mốc NVC đang xét duyệt (" + Math.abs(diffDays) + " ngày trước mốc)";
+            nvcDesc.textContent = "Hồ sơ nộp trước/vào mốc " + data.nvcReviewDate + ". Nếu chưa có phản hồi, hãy kiểm tra CEAC hoặc gửi Public Inquiry.";
+          } else {
+            nvcBadge.className = "text-xs sm:text-sm font-semibold text-amber-700";
+            nvcBadge.textContent = "Còn cách mốc duyệt NVC khoảng " + diffDays + " ngày";
+            nvcDesc.textContent = "NVC đang duyệt hồ sơ nộp ngày " + data.nvcReviewDate + " (sau ngày nộp của bạn " + diffDays + " ngày).";
+          }
+        }
+      }
+
+      function updateIvComparison() {
+        const dateVal = document.getElementById("userDqDate").value;
+        const catVal = document.getElementById("userCategory").value;
+        const box = document.getElementById("ivComparisonBox");
+        const data = window._currentTrackerData || FALLBACK_SNAPSHOT;
+
+        if (!dateVal) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        const userDate = new Date(dateVal + "T00:00:00");
+        if (isNaN(userDate.getTime())) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        box.classList.remove("hidden");
+        const ivStr = catVal === "relative" ? data.hcmRelative : data.hcmPreference;
+        const ivDate = parseMonthYear(ivStr);
+        const ivBadge = document.getElementById("ivCompareBadge");
+        const ivDesc = document.getElementById("ivCompareDesc");
+        if (ivDate) {
+          const userMonths = userDate.getFullYear() * 12 + userDate.getMonth();
+          const ivMonths = ivDate.getFullYear() * 12 + ivDate.getMonth();
+          const diffMonths = userMonths - ivMonths;
+
+          if (diffMonths <= 0) {
+            ivBadge.className = "text-xs sm:text-sm font-semibold text-emerald-700";
+            ivBadge.textContent = "Đã nằm trong hoặc qua tháng đang xếp lịch (" + ivStr + ")";
+            ivDesc.textContent = "Nếu Priority Date đã đáo hạn, lãnh sự TP.HCM đang xếp lịch cho các hồ sơ DQ tới tháng " + ivStr + ".";
+          } else {
+            ivBadge.className = "text-xs sm:text-sm font-semibold text-blue-700";
+            ivBadge.textContent = "Còn cách mốc xếp lịch HCM khoảng " + diffMonths + " tháng";
+            ivDesc.textContent = "Lãnh sự TP.HCM hiện đang xếp lịch cho các hồ sơ nhận DQ vào " + ivStr + ".";
+          }
+        }
+      }
+
+      function updatePriorityDateComparison() {
+        const pdVal = document.getElementById("userPriorityDate").value;
+        const box = document.getElementById("pdComparisonResult");
+        const data = window._currentTrackerData || FALLBACK_SNAPSHOT;
+
+        if (!pdVal) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        const userPd = new Date(pdVal + "T00:00:00");
+        if (isNaN(userPd.getTime())) {
+          box.classList.add("hidden");
+          return;
+        }
+
+        box.classList.remove("hidden");
+
+        // Compare Chart A
+        const chartA = parseVbDate(data.vbF4FinalAction);
+        const badgeA = document.getElementById("pdChartABadge");
+        const descA = document.getElementById("pdChartADesc");
+        if (chartA === "C") {
+          badgeA.className = "mt-1.5 text-sm font-semibold text-emerald-700";
+          badgeA.textContent = "Đang Current (Đáo hạn tất cả)";
+          descA.textContent = "Diện F4 đang Current trên Chart A.";
+        } else if (chartA === "U") {
+          badgeA.className = "mt-1.5 text-sm font-semibold text-red-700";
+          badgeA.textContent = "Unavailable (Tạm ngưng cấp visa)";
+          descA.textContent = "Diện F4 hiện tạm hết hạn ngạch trong tháng này.";
+        } else if (chartA instanceof Date) {
+          if (userPd < chartA) {
+            badgeA.className = "mt-1.5 text-sm font-semibold text-emerald-700";
+            badgeA.textContent = "Đã đáo hạn Chart A (sớm hơn " + formatDiffYmd(userPd, chartA) + ")";
+            descA.textContent = "Priority Date của bạn sớm hơn mốc " + data.vbF4FinalAction + ". Đủ điều kiện hạn ngạch visa để xếp lịch phỏng vấn (nếu đã hoàn tất hồ sơ tại NVC).";
+          } else {
+            badgeA.className = "mt-1.5 text-sm font-semibold text-amber-700";
+            badgeA.textContent = "Chưa đáo hạn Chart A (còn cách " + formatDiffYmd(chartA, userPd) + ")";
+            descA.textContent = "Mốc Final Action Date hiện tại là " + data.vbF4FinalAction + " " + formatVbDateVi(data.vbF4FinalAction) + ".";
+          }
+        }
+
+        // Compare Chart B
+        const chartB = parseVbDate(data.vbF4Filing);
+        const badgeB = document.getElementById("pdChartBBadge");
+        const descB = document.getElementById("pdChartBDesc");
+        if (chartB === "C") {
+          badgeB.className = "mt-1.5 text-sm font-semibold text-emerald-700";
+          badgeB.textContent = "Đang Current (Được phép nộp hồ sơ NVC)";
+          descB.textContent = "Diện F4 đang Current trên Chart B.";
+        } else if (chartB === "U") {
+          badgeB.className = "mt-1.5 text-sm font-semibold text-red-700";
+          badgeB.textContent = "Unavailable (Chưa mở nộp hồ sơ)";
+          descB.textContent = "Chart B hiện không mở cho diện F4.";
+        } else if (chartB instanceof Date) {
+          if (userPd < chartB) {
+            badgeB.className = "mt-1.5 text-sm font-semibold text-emerald-700";
+            badgeB.textContent = "Đã qua mốc mở hồ sơ Chart B (sớm hơn " + formatDiffYmd(userPd, chartB) + ")";
+            descB.textContent = "Bạn đã qua mốc " + data.vbF4Filing + " để được NVC thông báo đóng tiền và nộp giấy tờ.";
+          } else {
+            badgeB.className = "mt-1.5 text-sm font-semibold text-blue-700";
+            badgeB.textContent = "Chưa tới mốc mở hồ sơ Chart B (còn cách " + formatDiffYmd(chartB, userPd) + ")";
+            descB.textContent = "Mốc Dates for Filing hiện tại là " + data.vbF4Filing + " " + formatVbDateVi(data.vbF4Filing) + ".";
+          }
+        }
+      }
+
+      async function refreshLiveData() {
+        const btn = document.getElementById("refreshBtn");
+        const spinner = document.getElementById("refreshSpinner");
+        const btnText = document.getElementById("refreshBtnText");
+
+        btn.disabled = true;
+        spinner.classList.remove("hidden");
+        btnText.textContent = "Đang tải...";
+        setBanner("loading", "Đang tải dữ liệu trực tiếp từ travel.state.gov...", window._currentTrackerData?.checkedAt);
+
+        try {
+          const prevRaw = safeGet(STORAGE_KEYS.LATEST, null);
+          let baseData = FALLBACK_SNAPSHOT;
+          if (prevRaw) {
+            try { baseData = JSON.parse(prevRaw); } catch (e) {}
+          }
+
+          // 0. If hosted on GitHub Pages (or web server), try reading ./data.json first
+          if (window.location.protocol.startsWith("http")) {
+            try {
+              const jsonRes = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
+              if (jsonRes.ok) {
+                const jsonData = await jsonRes.json();
+                if (jsonData && jsonData.nvcReviewDate && jsonData.hcmPreference) {
+                  const merged = {
+                    ...baseData,
+                    ...jsonData,
+                    checkedAt: jsonData.checkedAt || new Date().toISOString(),
+                    sourceMode: "github-json"
+                  };
+                  recordHistoryIfChanged(prevRaw ? baseData : null, merged);
+                  safeSet(STORAGE_KEYS.LATEST, JSON.stringify(merged));
+                  renderData(merged);
+                  setBanner("live", "Đang dùng dữ liệu tự động từ GitHub Actions (data.json).", merged.checkedAt);
+                  return;
+                }
+              }
+            } catch (e) {
+              // No data.json available -> continue to direct/proxy fetch
+            }
+          }
+
+          const results = await Promise.allSettled([
+            fetchWithFallback(URL_NVC).then(parseNvcHtml),
+            fetchWithFallback(URL_IV).then(parseIvHtml),
+            fetchWithFallback(URL_VB).then(parseVbHtml)
+          ]);
+
+          const labels = ["NVC Timeframes", "IV Scheduling", "Visa Bulletin"];
+          const failed = [];
+          let updatedData = { ...baseData };
+          let successCount = 0;
+
+          results.forEach((res, idx) => {
+            if (res.status === "fulfilled") {
+              updatedData = { ...updatedData, ...res.value };
+              successCount++;
+            } else {
+              failed.push(labels[idx]);
+            }
+          });
+
+          if (successCount === 0) {
+            const firstErr = results[0]?.reason?.message || "Hết thời gian chờ";
+            throw new Error(firstErr);
+          }
+
+          updatedData.checkedAt = new Date().toISOString();
+          updatedData.sourceMode = failed.length === 0 ? "live" : "partial";
+
+          recordHistoryIfChanged(prevRaw ? baseData : null, updatedData);
+          safeSet(STORAGE_KEYS.LATEST, JSON.stringify(updatedData));
+          renderData(updatedData);
+
+          if (failed.length === 0) {
+            setBanner("live", "Đang dùng dữ liệu trực tiếp từ travel.state.gov.", updatedData.checkedAt);
+          } else {
+            setBanner(
+              "cache",
+              "Đã cập nhật " + successCount + "/3 nguồn (" + failed.join(", ") + " chưa phản hồi; đang giữ dữ liệu gần nhất cho phần còn lại).",
+              updatedData.checkedAt
+            );
+          }
+        } catch (err) {
+          const cachedRaw = safeGet(STORAGE_KEYS.LATEST, null);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            renderData(cached);
+            setBanner(
+              "cache",
+              "Không thể tải mới từ proxy (" + err.message + "). Đang hiển thị dữ liệu lưu tạm gần nhất.",
+              cached.checkedAt
+            );
+          } else {
+            renderData(FALLBACK_SNAPSHOT);
+            setBanner(
+              "cache",
+              err.message + ". Đang hiển thị dữ liệu tham khảo 30-Nov-26.",
+              null
+            );
+          }
+        } finally {
+          btn.disabled = false;
+          spinner.classList.add("hidden");
+          btnText.textContent = "Cập nhật ngay";
+        }
+      }
+
+      function init() {
+        // Restore user inputs
+        const savedNvcDate = safeGet(STORAGE_KEYS.USER_NVC_DATE, safeGet("nvc_hcm_user_date_v1", ""));
+        const savedDqDate = safeGet(STORAGE_KEYS.USER_DQ_DATE, "");
+        const savedCat = safeGet(STORAGE_KEYS.USER_CAT, "preference");
+        const savedPd = safeGet(STORAGE_KEYS.USER_PD, "");
+        const savedWorker = safeGet(STORAGE_KEYS.CUSTOM_WORKER, "");
+
+        document.getElementById("userNvcSubmitDate").value = savedNvcDate;
+        document.getElementById("userDqDate").value = savedDqDate;
+        document.getElementById("userCategory").value = savedCat;
+        document.getElementById("userPriorityDate").value = savedPd;
+        document.getElementById("customWorkerInput").value = savedWorker;
+
+        // Render cached or snapshot immediately before live fetch finishes
+        const cachedRaw = safeGet(STORAGE_KEYS.LATEST, null);
+        if (cachedRaw) {
+          try {
+            renderData(JSON.parse(cachedRaw));
+          } catch (e) {
+            renderData(FALLBACK_SNAPSHOT);
+          }
+        } else {
+          renderData(FALLBACK_SNAPSHOT);
+        }
+        renderHistory();
+
+        // Listeners
+        document.getElementById("refreshBtn").addEventListener("click", refreshLiveData);
+
+        document.getElementById("toggleRelativeBtn").addEventListener("click", () => {
+          const panel = document.getElementById("relativePanel");
+          const icon = document.getElementById("toggleRelativeIcon");
+          const isHidden = panel.classList.toggle("hidden");
+          icon.textContent = isHidden ? "▼" : "▲";
+        });
+
+        document.getElementById("userNvcSubmitDate").addEventListener("input", (e) => {
+          safeSet(STORAGE_KEYS.USER_NVC_DATE, e.target.value);
+          updateNvcComparison();
+        });
+
+        document.getElementById("clearNvcDateBtn").addEventListener("click", () => {
+          document.getElementById("userNvcSubmitDate").value = "";
+          safeRemove(STORAGE_KEYS.USER_NVC_DATE);
+          updateNvcComparison();
+        });
+
+        document.getElementById("userDqDate").addEventListener("input", (e) => {
+          safeSet(STORAGE_KEYS.USER_DQ_DATE, e.target.value);
+          updateIvComparison();
+        });
+
+        document.getElementById("userCategory").addEventListener("change", (e) => {
+          safeSet(STORAGE_KEYS.USER_CAT, e.target.value);
+          updateIvComparison();
+        });
+
+        document.getElementById("clearDqDateBtn").addEventListener("click", () => {
+          document.getElementById("userDqDate").value = "";
+          safeRemove(STORAGE_KEYS.USER_DQ_DATE);
+          updateIvComparison();
+        });
+
+        document.getElementById("userPriorityDate").addEventListener("input", (e) => {
+          safeSet(STORAGE_KEYS.USER_PD, e.target.value);
+          updatePriorityDateComparison();
+        });
+
+        document.getElementById("clearPriorityDateBtn").addEventListener("click", () => {
+          document.getElementById("userPriorityDate").value = "";
+          safeRemove(STORAGE_KEYS.USER_PD);
+          updatePriorityDateComparison();
+        });
+
+        document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+          safeRemove(STORAGE_KEYS.HISTORY);
+          renderHistory();
+          showToast("Đã xóa lịch sử thay đổi.");
+        });
+
+        const modal = document.getElementById("proxyModal");
+        document.getElementById("openProxyModalBtn").addEventListener("click", () => {
+          modal.classList.remove("hidden");
+        });
+        document.getElementById("closeProxyModalBtn").addEventListener("click", () => {
+          modal.classList.add("hidden");
+        });
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.add("hidden");
+        });
+
+        document.getElementById("saveWorkerBtn").addEventListener("click", () => {
+          const val = document.getElementById("customWorkerInput").value.trim();
+          if (val) {
+            safeSet(STORAGE_KEYS.CUSTOM_WORKER, val);
+            showToast("Đã lưu URL Proxy riêng. Đang thử cập nhật...");
+          } else {
+            safeRemove(STORAGE_KEYS.CUSTOM_WORKER);
+            showToast("Đã xóa URL Proxy riêng, quay về dùng proxy mặc định.");
+          }
+          modal.classList.add("hidden");
+          refreshLiveData();
+        });
+
+        document.getElementById("copyWorkerCodeBtn").addEventListener("click", async () => {
+          const code = document.getElementById("workerCodeBlock").textContent;
+          try {
+            await navigator.clipboard.writeText(code);
+            showToast("Đã sao chép code Cloudflare Worker!");
+          } catch (e) {
+            const ta = document.createElement("textarea");
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showToast("Đã sao chép code Cloudflare Worker!");
+          }
+        });
+
+        // Auto-fetch on open
+        refreshLiveData();
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
