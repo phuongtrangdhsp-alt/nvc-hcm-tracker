@@ -24,10 +24,114 @@ jobs:
         run: |
           npm init -y >/dev/null 2>&1 || true
           npm install playwright >/dev/null 2>&1
-          npx playwright install chromium
+          npx playwright install --with-deps chromium
 
       - name: Fetch latest data from travel.state.gov
-        run: node scripts/fetch_data.mjs
+        run: |
+          cat << 'EOF' > fetch_data.mjs
+          import { chromium } from "playwright";
+          import fs from "node:fs";
+
+          const URL_NVC = "https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html";
+          const URL_IV = "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/iv-wait-times.html";
+          const URL_VB_INDEX = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html";
+          const URL_VB_FALLBACK = "https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin/2027/visa-bulletin-for-december-2026.html";
+
+          let currentData = {};
+          try {
+            currentData = JSON.parse(fs.readFileSync("data.json", "utf8"));
+          } catch {
+            currentData = {};
+          }
+
+          const browser = await chromium.launch({ headless: true });
+          const context = await browser.newContext({
+            userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            locale: "en-US"
+          });
+          const page = await context.newPage();
+
+          try {
+            await page.goto(URL_NVC, { waitUntil: "domcontentloaded", timeout: 45000 });
+            const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+            const m = text.match(/Current case review time:\s*As of\s+([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4}),\s*we are reviewing documents submitted to us on\s+([0-9]{1,2}-[A-Za-z]{3}-[0-9]{2,4})/i);
+            if (m) {
+              currentData.nvcAsOf = m[1];
+              currentData.nvcReviewDate = m[2];
+              console.log("NVC OK:", m[1], "->", m[2]);
+            }
+          } catch (err) {
+            console.error("NVC error:", err.message);
+          }
+
+          try {
+            await page.goto(URL_IV, { waitUntil: "networkidle", timeout: 45000 }).catch(() => {});
+            await page.waitForSelector("table tr", { timeout: 15000 }).catch(() => {});
+            const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+            const updatedMatch = text.match(/Last Updated:\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})/i);
+            if (updatedMatch) currentData.ivLastUpdated = updatedMatch[1];
+
+            const hcmRow = await page.evaluate(() => {
+              const rows = Array.from(document.querySelectorAll("table tr"));
+              for (const r of rows) {
+                const cells = Array.from(r.querySelectorAll("td, th")).map(c => c.innerText.trim());
+                if (cells.length >= 4 && /Ho Chi Minh City/i.test(cells[0])) {
+                  return { pref: cells[2], rel: cells[3] };
+                }
+              }
+              return null;
+            });
+
+            if (hcmRow) {
+              currentData.hcmPreference = hcmRow.pref;
+              currentData.hcmRelative = hcmRow.rel;
+              console.log("IV OK:", hcmRow);
+            }
+          } catch (err) {
+            console.error("IV error:", err.message);
+          }
+
+          try {
+            let vbUrl = URL_VB_FALLBACK;
+            await page.goto(URL_VB_INDEX, { waitUntil: "domcontentloaded", timeout: 30000 }).catch(() => {});
+            const latestHref = await page.evaluate(() => {
+              const links = Array.from(document.querySelectorAll("a[href*='visa-bulletin-for-']"));
+              const current = links.find(a => /current/i.test(a.innerText)) || links[0];
+              return current ? current.href : null;
+            }).catch(() => null);
+            if (latestHref) vbUrl = latestHref;
+
+            await page.goto(vbUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
+            const vbText = await page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
+            const monthMatch = vbText.match(/Visa Bulletin For ([A-Za-z]+\s+\d{4})/i);
+            if (monthMatch) currentData.vbMonth = monthMatch[1];
+
+            const f4Dates = await page.evaluate(() => {
+              const out = [];
+              for (const r of document.querySelectorAll("table tr")) {
+                const cells = Array.from(r.querySelectorAll("td, th")).map(c => c.innerText.trim());
+                if (cells.length >= 2 && /^F4$/i.test(cells[0])) {
+                  out.push(cells[1].toUpperCase());
+                }
+              }
+              return out;
+            });
+
+            if (f4Dates.length >= 2) {
+              currentData.vbF4FinalAction = f4Dates[0];
+              currentData.vbF4Filing = f4Dates[1];
+              console.log("VB OK:", currentData.vbMonth, f4Dates[0], f4Dates[1]);
+            }
+          } catch (err) {
+            console.error("VB error:", err.message);
+          }
+
+          await browser.close();
+          currentData.checkedAt = new Date().toISOString();
+          fs.writeFileSync("data.json", JSON.stringify(currentData, null, 2) + "\n", "utf8");
+          EOF
+          node fetch_data.mjs
+          rm -f fetch_data.mjs
 
       - name: Commit and push updated data.json
         run: |
